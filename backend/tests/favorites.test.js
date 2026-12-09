@@ -112,3 +112,64 @@ describe('Favorites API', () => {
     expect(res.statusCode).toBe(401);
   });
 });
+
+describe('removing favorites', () => {
+  let users;
+  let removalApp;
+
+  beforeEach(() => {
+    users = [
+      { username: 'sandra', favorites: ['1', '2'] },
+      { username: 'other', favorites: ['1'] },
+    ];
+    removalApp = express();
+    removalApp.use(express.json());
+    removalApp.use('/api', createApiRouter({
+      usersFile: 'users',
+      booksFile: 'books',
+      readJSON: file => file === 'users' ? users : [{ id: '1' }, { id: '2' }],
+      writeJSON: (file, data) => { users = data; },
+      authenticateToken: (req, res, next) => {
+        const token = req.headers.authorization?.split(' ')[1];
+        if (!token) return res.sendStatus(401);
+        try {
+          req.user = jwt.verify(token, SECRET_KEY);
+          next();
+        } catch {
+          res.sendStatus(403);
+        }
+      },
+      SECRET_KEY,
+    }));
+  });
+
+  it('removes only the requested book for the authenticated user and persists it', async () => {
+    const token = getToken();
+    const res = await request(removalApp)
+      .delete('/api/favorites')
+      .auth(token, { type: 'bearer' })
+      .send({ bookId: '1' });
+    expect(res.statusCode).toBe(200);
+    expect(users[0].favorites).toEqual(['2']);
+    expect(users[1].favorites).toEqual(['1']);
+    const favorites = await request(removalApp)
+      .get('/api/favorites')
+      .auth(token, { type: 'bearer' });
+    expect(favorites.body).toEqual([{ id: '2' }]);
+
+    const repeated = await request(removalApp)
+      .delete('/api/favorites')
+      .auth(token, { type: 'bearer' })
+      .send({ bookId: '1' });
+    expect(repeated.statusCode).toBe(200);
+    expect(users[0].favorites).toEqual(['2']);
+  });
+
+  it('requires authentication, a book ID, and an existing user', async () => {
+    expect((await request(removalApp).delete('/api/favorites').send({ bookId: '1' })).statusCode).toBe(401);
+    expect((await request(removalApp).delete('/api/favorites').auth('invalid', { type: 'bearer' }).send({ bookId: '1' })).statusCode).toBe(403);
+    expect((await request(removalApp).delete('/api/favorites').auth(getToken(), { type: 'bearer' }).send({})).statusCode).toBe(400);
+    expect((await request(removalApp).delete('/api/favorites').auth(getToken('nouser'), { type: 'bearer' }).send({ bookId: '1' })).statusCode).toBe(404);
+    expect(users[0].favorites).toEqual(['1', '2']);
+  });
+});

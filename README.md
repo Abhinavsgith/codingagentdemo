@@ -10,7 +10,7 @@
 Book Favorites is a full-stack web application that allows users to:
 - Register for a new account or log in with existing credentials
 - Browse a curated list of 50 books
-- Add books from their personal favorites list
+- Add books to or remove books from their personal favorites list
 - View their favorite books in a dedicated section
 - Enjoy a clean, modern, and responsive user interface
 - Experience protected routes (only logged-in users can access book and favorites pages)
@@ -85,4 +85,4 @@ Book Favorites is a full-stack web application that allows users to:
 
 6. **Usage:**
    - Register a new account or log in with an existing one (`sandra`/`sandra`)).
-   - Browse books, add favorites, and enjoy the app!
+   - Browse books, add favorites, and remove them from the favorites page. Removed books can be added again from the book list.
